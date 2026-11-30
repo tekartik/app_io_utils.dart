@@ -75,6 +75,23 @@ void main() {
     }
   });
 
+  test('Windows variables whatever their case (Git Bash: PROGRAMFILES)', () {
+    const installed = r'C:\Program Files\Google\Chrome\Application\chrome.exe';
+    expect(
+      findChromeExecutable(
+        operatingSystem: 'windows',
+        environment: {
+          'PROGRAMFILES': r'C:\Program Files',
+          'ProgramFiles(x86)': r'C:\Program Files (x86)',
+          'LOCALAPPDATA': r'C:\Users\me\AppData\Local',
+        },
+        which: none,
+        exists: (path) => path == installed,
+      ),
+      installed,
+    );
+  });
+
   test('not found', () {
     for (var system in ['linux', 'macos', 'windows']) {
       expect(

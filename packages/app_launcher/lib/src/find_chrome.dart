@@ -15,12 +15,33 @@ const _commands = [
 /// The Chrome of a macOS install.
 const _macApp = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
+/// The value of the Windows variable [name] in [environment]. The name of
+/// a variable has no case on Windows and the shell starting a program may
+/// change it (Git Bash, the `shell: bash` of a GitHub Actions step, turns
+/// `ProgramFiles` into `PROGRAMFILES`), while [environment] is an ordinary
+/// map.
+String? _windowsVariable(Map<String, String> environment, String name) {
+  var value = environment[name];
+  if (value != null) {
+    return value;
+  }
+  var upperName = name.toUpperCase();
+  for (var entry in environment.entries) {
+    if (entry.key.toUpperCase() == upperName) {
+      return entry.value;
+    }
+  }
+  return null;
+}
+
 /// The Chrome executable, to start it with options (headless, a DevTools
 /// port) rather than open a page for the user (`launchChrome` does that):
 /// `CHROME_EXECUTABLE` (environment or the process_run user env file), else
 /// the first Chrome or Chromium found on the path, else the usual install
 /// location: the macOS app, on Windows `Google\Chrome\Application\chrome.exe`
-/// under `ProgramFiles`, `ProgramFiles(x86)` or `LOCALAPPDATA`.
+/// under `ProgramFiles`, `ProgramFiles(x86)` or `LOCALAPPDATA` (variables
+/// found whatever the case of their name: a program started from Git Bash
+/// gets `PROGRAMFILES`).
 ///
 /// Throws a [StateError] when none is found.
 ///
@@ -58,7 +79,7 @@ String findChromeExecutable({
         'ProgramFiles(x86)',
         'LOCALAPPDATA',
       ]) {
-        var base = environment[variable];
+        var base = _windowsVariable(environment, variable);
         if (base != null) {
           var path = p.windows.join(
             base,
